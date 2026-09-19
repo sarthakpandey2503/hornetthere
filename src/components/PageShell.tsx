@@ -23,6 +23,9 @@ export function PageShell({ cwd, title, lede, children }: PageShellProps) {
       <h1 className="page-title">{title}</h1>
       {lede ? <p className="lede">{lede}</p> : null}
       {children}
+      <p className="shell-hint muted-note">
+        shell on the right — history stays; type or click a command
+      </p>
     </div>
   );
 }

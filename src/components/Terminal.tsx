@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { site } from "../data/site";
 
 type LogItem =
@@ -8,6 +8,10 @@ type LogItem =
   | { id: string; kind: "output"; lines: string[] }
   | { id: string; kind: "help" }
   | { id: string; kind: "listing" };
+
+type TerminalProps = {
+  mode: "full" | "side";
+};
 
 const COMMAND_NAMES: Set<string> = new Set(
   site.commands.map((cmd) => cmd.name),
@@ -21,17 +25,30 @@ function normalize(raw: string) {
   return raw.trim().toLowerCase().replace(/\/+$/, "");
 }
 
-export function Terminal() {
+export function Terminal({ mode }: TerminalProps) {
   const uid = useId();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
   const [log, setLog] = useState<LogItem[]>([]);
   const seq = useRef(0);
 
+  const cwd =
+    pathname === "/" || pathname === ""
+      ? "~"
+      : `~${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
+
   useEffect(() => {
     inputRef.current?.focus();
-  }, [log]);
+  }, [log, mode]);
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [log, mode]);
 
   function push(item: LogItem) {
     setLog((prev) => [...prev, item]);
@@ -92,13 +109,19 @@ export function Terminal() {
 
     if (token === "cd" || token === "cd ~" || token === "cd .") {
       push({ id: nid(), kind: "command", text: echo });
+      if (token === "cd ~") navigate("/");
       return;
     }
 
     if (token.startsWith("cd ")) {
-      const target = token.slice(3).trim().replace(/\/+$/, "").replace(/^~\//, "");
+      const target = token
+        .slice(3)
+        .trim()
+        .replace(/\/+$/, "")
+        .replace(/^~\//, "");
       if (target === "~" || target === "." || target === "") {
         push({ id: nid(), kind: "command", text: echo });
+        if (target === "~" || target === "") navigate("/");
         return;
       }
       const dest = site.sections.find((item) => item.name === target);
@@ -132,12 +155,13 @@ export function Terminal() {
   }
 
   return (
-    <div className="home-wrap">
-      <p className="wordmark">hornetthere</p>
+    <div
+      className={`terminal-shell terminal-shell--${mode}`}
+      onClick={() => inputRef.current?.focus()}
+    >
       <section
-        className="terminal"
+        className={`terminal terminal--${mode}`}
         aria-label="Portfolio terminal"
-        onClick={() => inputRef.current?.focus()}
       >
         <div className="titlebar">
           <div className="traffic" aria-hidden="true">
@@ -146,11 +170,11 @@ export function Terminal() {
             <span className="c-green" />
           </div>
           <div className="titlebar-label">
-            {site.alias}@{site.host}: ~
+            {site.alias}@{site.host}: {cwd}
           </div>
         </div>
         <div className="term-body">
-          <div className="log" role="log" aria-live="polite">
+          <div className="log" ref={logRef} role="log" aria-live="polite">
             {site.boot.map((line) => (
               <div key={line} className="log-line system">
                 {line}
