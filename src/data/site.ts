@@ -127,6 +127,11 @@ export const site = {
       detail: "Team rank 143 / 1359 with Lightnings",
     },
     {
+      title: "FACTS-H Lab, IIIT Kottayam",
+      detail:
+        "Letter of appreciation for responsibly identifying and reporting a Cross-Site Scripting (XSS) vulnerability in the lab’s Attendance Application, helping harden the system against potential exploits",
+    },
+    {
       title: "IIIT-K CTF",
       detail:
         "Organized and developed challenges (Cybersecurity Fundamentals) with CRAC Learning and Defhawk",
